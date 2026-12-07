@@ -280,6 +280,15 @@ func (a *API) PKCE(ctx context.Context, w http.ResponseWriter, r *http.Request) 
 			// error type is already handled in issueRefreshToken
 			return terr
 		}
+		if authMethod == models.SSOSAML {
+			sessionID, terr := issuedSessionID(w.Header())
+			if terr != nil {
+				return terr
+			}
+			if terr := models.BindDelosSAMLSessionToSession(tx, flowState.ID, sessionID); terr != nil {
+				return apierrors.NewInternalServerError("Unable to record the SAML session").WithInternalError(terr)
+			}
+		}
 		token.ProviderAccessToken = flowState.ProviderAccessToken
 		// Because not all providers give out a refresh token
 		// See corresponding OAuth2 spec: <https://www.rfc-editor.org/rfc/rfc6749.html#section-5.1>

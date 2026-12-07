@@ -311,6 +311,8 @@ func (a *API) handleSamlAcs(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 
+	samlSession := models.NewDelosSAMLSession(ssoProvider.ID, spAssertion)
+
 	providerType := "sso:" + ssoProvider.ID.String()
 	if err := a.triggerBeforeUserCreatedExternal(
 		r, db, &userProvidedData, providerType); err != nil {
@@ -348,6 +350,21 @@ func (a *API) handleSamlAcs(w http.ResponseWriter, r *http.Request) error {
 
 		if terr != nil {
 			return apierrors.NewInternalServerError("Unable to issue refresh token from SAML Assertion").WithInternalError(terr)
+		}
+
+		if samlSession != nil {
+			if flowState != nil && flowState.IsPKCE() {
+				samlSession.FlowStateID = &flowState.ID
+			} else {
+				sessionID, terr := issuedSessionID(w.Header())
+				if terr != nil {
+					return terr
+				}
+				samlSession.SessionID = &sessionID
+			}
+			if terr := models.CreateDelosSAMLSession(tx, samlSession); terr != nil {
+				return apierrors.NewInternalServerError("Unable to record the SAML session").WithInternalError(terr)
+			}
 		}
 
 		return nil

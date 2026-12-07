@@ -343,6 +343,11 @@ func NewAPIWithVersion(globalConfig *conf.GlobalConfiguration, db *storage.Conne
 
 				r.With(api.limitHandler(api.limiterOpts.SAMLAssertion)).
 					Post("/acs", api.SamlAcs)
+
+				r.With(api.limitHandler(api.limiterOpts.SAMLAssertion)).
+					Get("/slo", api.SamlSlo)
+				r.With(api.limitHandler(api.limiterOpts.SAMLAssertion)).
+					Post("/slo", api.SamlSlo)
 			})
 		})
 
