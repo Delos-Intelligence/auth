@@ -53,8 +53,12 @@ func TestSAMLMetadataWithAPI(t *tst.T) {
 	require.Equal(t, len(metadata.SPSSODescriptors[0].AssertionConsumerServices), 2)
 	require.Equal(t, metadata.SPSSODescriptors[0].AssertionConsumerServices[0].Location, "https://projectref.supabase.co/auth/v1/sso/saml/acs")
 	require.Equal(t, metadata.SPSSODescriptors[0].AssertionConsumerServices[1].Location, "https://projectref.supabase.co/auth/v1/sso/saml/acs")
-	require.Equal(t, len(metadata.SPSSODescriptors[0].SingleLogoutServices), 1)
-	require.Equal(t, metadata.SPSSODescriptors[0].SingleLogoutServices[0].Location, "https://projectref.supabase.co/auth/v1/sso/saml/slo")
+	require.Equal(t, len(metadata.SPSSODescriptors[0].SingleLogoutServices), 2)
+	require.Equal(t, metadata.SPSSODescriptors[0].SingleLogoutServices[0].Binding, saml.HTTPRedirectBinding)
+	require.Equal(t, metadata.SPSSODescriptors[0].SingleLogoutServices[1].Binding, saml.HTTPPostBinding)
+	for _, slo := range metadata.SPSSODescriptors[0].SingleLogoutServices {
+		require.Equal(t, slo.Location, "https://projectref.supabase.co/auth/v1/sso/saml/slo")
+	}
 
 	require.Equal(t, len(metadata.SPSSODescriptors[0].KeyDescriptors), 1)
 	require.Equal(t, metadata.SPSSODescriptors[0].KeyDescriptors[0].Use, "signing")
