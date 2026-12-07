@@ -117,14 +117,10 @@ func countStatusCodesSafely(w *interceptingResponseWriter, r *http.Request, coun
 	)
 }
 
-func addMetricAttributes(r *http.Request) []attribute.KeyValue {
-	routePattern := getChiRoutePattern(r)
-	routePatternAttr := semconv.HTTPRouteKey.String(routePattern)
-	out := []attribute.KeyValue{
-		routePatternAttr,
+func labelMetricAttributes(r *http.Request) {
+	if labeler, ok := otelhttp.LabelerFromContext(r.Context()); ok {
+		labeler.Add(semconv.HTTPRouteKey.String(getChiRoutePattern(r)))
 	}
-
-	return out
 }
 
 // RequestTracing returns an HTTP handler that traces all HTTP requests coming
@@ -149,6 +145,7 @@ func RequestTracing() func(http.Handler) http.Handler {
 			defer traceChiRoutesSafely(r)
 			defer traceChiRouteURLParamsSafely(r)
 			defer countStatusCodesSafely(&writer, r, statusCodes)
+			defer labelMetricAttributes(r)
 
 			originalUserAgent := r.Header.Get("X-Gotrue-Original-User-Agent")
 			if originalUserAgent != "" {
@@ -166,7 +163,6 @@ func RequestTracing() func(http.Handler) http.Handler {
 		otelHandler := otelhttp.NewHandler(
 			http.HandlerFunc(fn),
 			"api",
-			otelhttp.WithMetricAttributesFn(addMetricAttributes),
 		)
 
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
