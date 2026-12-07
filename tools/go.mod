@@ -1,6 +1,6 @@
 module github.com/supabase/auth/tools
 
-go 1.26.8
+go 1.26.11
 
 tool (
 	github.com/securego/gosec/v2/cmd/gosec
